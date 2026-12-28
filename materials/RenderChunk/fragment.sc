@@ -399,6 +399,10 @@ vec3 glowBloom(vec3 g) {
     return mix(g, vec3_splat(l * 1.15), w);
 }
 
+#define SNELL_MATAHARI 1
+#define SNELL_MATAHARI_UKURAN 0.05
+#define SNELL_MATAHARI_KUAT 1.0
+
 vec3 sunGlowDir() {
     float a = 6.283185 * (floor(fract(GameTimeOfDay.x) * 720.0 + 0.001) / 720.0);
     vec3 l = vec3(-sin(a), cos(a), 0.0);
@@ -1604,6 +1608,17 @@ void main() {
             float cMask = cShd * smoothstep(0.0, 0.12, dA.y) * sDay;
             langitS = mix(langitS, vec3_splat(1.0), cMask) * (1.0);
             langitS = mix(langitS, snellAir * (0.3 + 0.7 * snellDay), smoothstep((0.55), 1.0, sinAD) * mix((0.9), (0.6), sDay));
+
+#if SNELL_MATAHARI
+            {
+                float snD = dot(normalize(dA + vec3(wave * 0.03, 0.0, wave * 0.03)), normalize(sunGlowDir()));
+                float snDisc = smoothstep(cos(SNELL_MATAHARI_UKURAN * 1.7), cos(SNELL_MATAHARI_UKURAN), snD);
+                float snHalo = pow(saturate(snD), 48.0);
+                vec3 snC = mix(vec3(1.0, 0.97, 0.85), vec3(1.0, 0.6, 0.2), saturate(sored * 2.0));
+                float snV = smoothstep(0.02, 0.15, dA.y) * smoothstep(0.1, 0.4, wk) * (1.0 - hujand);
+                langitS += snC * ((snDisc * 2.0 + snHalo * 0.5) * snV * SNELL_MATAHARI_KUAT * (1.0 - cMask * 0.85));
+            }
+#endif
 
             vec2 stP = dA.xz * (80.0);
             vec2 stI = floor(stP);
